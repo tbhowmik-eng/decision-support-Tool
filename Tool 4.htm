@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Post-GDL Strategy Simulator</title>
+<style>
+  :root{
+    --bg:#f6f8fc;
+    --card:#ffffff;
+    --text:#13233a;
+    --muted:#4b5b72;
+    --border:#d9e2f1;
+    --accent:#1d4ed8;
+    --good:#047857;
+    --bad:#b91c1c;
+    --warn:#b45309;
+    --soft:#fbfcff;
+  }
+
+  body{
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    font-size: 1.2em; /* >= 1.2 */
+    margin: 18px;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  h1{ margin:0 0 8px 0; font-size:1.6em; }
+  p{ margin:6px 0 14px 0; color:var(--muted); line-height:1.35; }
+
+  /* 3 rows x 2 columns layout */
+  .layout{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items:start;
+  }
+
+  .card{
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 8px 18px rgba(15,23,42,0.06);
+  }
+
+  .title{
+    font-weight: 1000;
+    margin: 6px 0 10px 0;
+    font-size: 1.15em;
+  }
+
+  .tiny{ font-size:0.92em; color:var(--muted); line-height:1.3; }
+  .control{
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    background: var(--soft);
+  }
+
+  label{ display:block; font-weight: 900; margin-bottom: 6px; }
+
+  select, input[type="number"], button{
+    width:100%;
+    font-size: 1em;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background:#fff;
+    color:var(--text);
+  }
+  input[type="range"]{ width:100%; }
+
+  button{
+    cursor:pointer;
+    background: var(--accent);
+    color:#fff;
+    font-weight: 1000;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  button.secondary{
+    background:#e8efff;
+    color:#0f2a70;
+    border:1px solid rgba(29,78,216,0.35);
+  }
+
+  .btnRow{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .btnRow > button{ flex:1; min-width: 200px; }
+
+  .pill{
+    display:inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background:#f0f5ff;
+    color:#173a8a;
+    font-weight: 1000;
+    font-size: 0.9em;
+    white-space:nowrap;
+  }
+  .pill.good{ background:#e7fff7; color:#065f46; }
+  .pill.warn{ background:#fff5e8; color:#8a4b00; }
+  .pill.bad{ background:#ffecec; color:#7f1d1d; }
+
+  /* Map */
+  .tileMap{
+    display:grid;
+    grid-template-columns: repeat(12, 34px);
+    grid-auto-rows: 26px;
+    gap: 4px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--soft);
+    overflow:auto;
+    max-width: 100%;
+  }
+  .st{
+    display:flex; align-items:center; justify-content:center;
+    border-radius: 10px; border:1px solid var(--border);
+    background:#fff; cursor:pointer; user-select:none;
+    font-weight: 1000; font-size:0.78em; color:#223;
+  }
+  .st:hover{ outline: 2px solid rgba(29,78,216,0.18); }
+  .st.sel{
+    background:#e8efff; border-color: rgba(29,78,216,0.6);
+    outline:2px solid rgba(29,78,216,0.25);
+    color:#0f2a70;
+  }
+
+  /* Key-value */
+  .kv{
+    display:grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .kv:last-child{ border-bottom:none; }
+  .kv .k{ color:var(--muted); }
+  .kv .v{ font-weight: 1000; }
+
+  /* Tags */
+  .tag{
+    display:inline-block;
+    padding: 2px 8px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    font-weight: 900;
+    font-size:0.86em;
+    margin-right: 6px;
+    margin-bottom: 6px;
+    background:#fff;
+  }
+
+  /* Results */
+  .panelHidden{ display:none; }
+
+  .metricsGrid{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .metricCard{
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    background:#fff;
+  }
+  .metricTitle{ font-weight: 1000; }
+  .metricValue{ font-weight: 1000; font-size: 1.1em; margin-top: 4px; }
+  .metricSub{ color: var(--muted); font-size: 0.92em; margin-top: 6px; line-height: 1.25; }
+
+  .delta{
+    display:inline-flex;
+    gap:8px;
+    align-items:center;
+    font-weight: 1000;
+  }
+  .down{ color: var(--good); }
+  .up{ color: var(--bad); }
+  .flat{ color: var(--muted); }
+
+  .note{
+    padding: 10px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 0.95em;
+    line-height: 1.35;
+  }
+
+  /* Feasibility grid */
+  .feasGrid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .bar{
+    height: 14px;
+    background:#edf2ff;
+    border-radius:999px;
+    overflow:hidden;
+    border:1px solid var(--border);
+    margin-top: 6px;
+  }
+  .bar > div{ height:100%; width:0%; background: #f59e0b; } /* orange */
+  ul{ margin: 8px 0 0 18px; }
+</style>
+</head>
+
+<body>
+<h1>Post-GDL Strategy Simulator</h1>
+<p>
+Row 1 shows the selected state and current status. Row 2 shows the recommended strategy and its fixed analysis.
+Row 3 lets users modify inputs and run a separate scenario analysis.
+</p>
+
+<div class="layout">
+
+  <!-- ROW 1, COL 1: State -->
+  <div class="card">
+    <div class="title">Row 1 (Col 1): State</div>
+
+    <div class="control">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-weight:1000; font-size:1.05em;" id="selStateName">California</div>
+          <div class="tiny" id="selStateCode">CA</div>
+        </div>
+        <span class="pill" id="dataPill">Data: Strong</span>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label>Select state (map)</label>
+        <div class="tileMap" id="tileMap"></div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label>Select state (quick dropdown)</label>
+        <select id="stateDropdown"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 1, COL 2: Current status -->
+  <div class="card">
+    <div class="title">Row 1 (Col 2): Current status</div>
+    <div class="control" id="currentStatusBox"></div>
+  </div>
+
+  <!-- ROW 2, COL 1: Recommended strategy -->
+  <div class="card">
+    <div class="title">Row 2 (Col 1): Recommended strategy</div>
+    <div class="control" id="recommendBox"></div>
+    <div class="btnRow">
+      <button class="secondary" onclick="applyRecommendedToScenario()">Copy recommended → Scenario (Row 3)</button>
+    </div>
+  </div>
+
+  <!-- ROW 2, COL 2: Fixed recommended analysis -->
+  <div class="card">
+    <div class="title">Row 2 (Col 2): Recommended strategy results (fixed)</div>
+    <div id="recHint" class="note">Select a state to load recommended results.</div>
+    <div id="recResults" class="panelHidden"></div>
+  </div>
+
+  <!-- ROW 3, COL 1: User inputs -->
+  <div class="card">
+    <div class="title">Row 3 (Col 1): User inputs</div>
+
+    <div class="control">
+      <div class="tiny">
+        Scenario inputs start from current status. Change any values, then run scenario analysis (Row 3, Col 2).
+        Changes here do not affect Row 2.
+      </div>
+
+      <div class="btnRow">
+        <button class="secondary" onclick="resetScenarioToCurrent()">Reset scenario → Current status</button>
+        <button onclick="runScenario()">Run scenario analysis</button>
+      </div>
+    </div>
+
+    <!-- Inputs -->
+    <div class="control" style="margin-top:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="font-weight:1000;">Training</div>
+        <span class="pill" id="pillTrain">—</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+        <div>
+          <label>Online training</label>
+          <select id="s_onlineTraining">
+            <option value="off">Off</option>
+            <option value="vol">Voluntary</option>
+            <option value="mand">Mandatory</option>
+          </select>
+        </div>
+        <div>
+          <label>Applies up to age</label>
+          <select id="s_trainAge">
+            <option value="18">18</option>
+            <option value="19">19</option>
+            <option value="20">20</option>
+            <option value="21">21</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+        <div>
+          <label>Post-licensure refresher</label>
+          <select id="s_refresher">
+            <option value="none">None</option>
+            <option value="m1">At 1 month</option>
+            <option value="m3">At 3 months</option>
+            <option value="m6">At 6 months</option>
+          </select>
+        </div>
+        <div>
+          <label>Supervised practice hours (18+)</label>
+          <select id="s_supervised">
+            <option value="none">None / not required</option>
+            <option value="10">10 hours</option>
+            <option value="20">20 hours</option>
+            <option value="30">30 hours</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="control" style="margin-top:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="font-weight:1000;">Targeted temporary restrictions</div>
+        <span class="pill" id="pillRest">—</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+        <div>
+          <label>Night restriction window</label>
+          <select id="s_nightRestrict">
+            <option value="none">None</option>
+            <option value="23_5">11 PM – 5 AM</option>
+            <option value="22_5">10 PM – 5 AM</option>
+            <option value="21_5">9 PM – 5 AM</option>
+          </select>
+        </div>
+        <div>
+          <label>Duration</label>
+          <select id="s_restMonths">
+            <option value="0">0 months</option>
+            <option value="3">3 months</option>
+            <option value="6">6 months</option>
+            <option value="12">12 months</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+        <div>
+          <label>Passenger restriction</label>
+          <select id="s_passRestrict">
+            <option value="none">None</option>
+            <option value="0peer">No peer passengers</option>
+            <option value="1peer">Max 1 peer passenger</option>
+          </select>
+        </div>
+        <div>
+          <label>Trigger</label>
+          <select id="s_trigger">
+            <option value="all">Applies to all new 18+ drivers</option>
+            <option value="risk">Applies only to high-risk subgroup</option>
+            <option value="prob">Probation-triggered (after violation)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
+      <div class="control">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="font-weight:1000;">Incentives</div>
+          <span class="pill" id="pillInc">—</span>
+        </div>
+
+        <label style="margin-top:10px;">Type</label>
+        <select id="s_incentType">
+          <option value="none">None</option>
+          <option value="ins">Insurance discount</option>
+          <option value="fee">Fee waiver / reduced fees</option>
+          <option value="mix">Mixed incentives</option>
+        </select>
+
+        <label style="margin-top:10px;">Intensity (0–5)</label>
+        <input type="range" id="s_incentLevel" min="0" max="5" value="0" />
+        <input type="number" id="s_incentLevelN" min="0" max="5" value="0" />
+      </div>
+
+      <div class="control">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="font-weight:1000;">Messaging & supports</div>
+          <span class="pill" id="pillMsg">—</span>
+        </div>
+
+        <label style="margin-top:10px;">Campaign intensity (1–5)</label>
+        <input type="range" id="s_msgLevel" min="1" max="5" value="2" />
+        <input type="number" id="s_msgLevelN" min="1" max="5" value="2" />
+
+        <label style="margin-top:10px;">Support component</label>
+        <select id="s_support">
+          <option value="none">None</option>
+          <option value="light">Light (guides + reminders)</option>
+          <option value="strong">Strong (commitments + coaching tools)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:10px;">
+      Row 3 results update only when you click <strong>Run scenario analysis</strong>.
+    </div>
+  </div>
+
+  <!-- ROW 3, COL 2: Scenario results -->
+  <div class="card">
+    <div class="title">Row 3 (Col 2): Scenario results</div>
+    <div id="scnHint" class="note">Click <strong>Run scenario analysis</strong> to generate results.</div>
+    <div id="scnResults" class="panelHidden"></div>
+  </div>
+
+</div>
+
+<script>
+/* ---------------------- DATA ---------------------- */
+const STATE_DATA = {
+  CA: {
+    name:"California",
+    dataMaturity:"strong",
+    current:{
+      onlineTraining:"off", trainAge:"19", refresher:"none", supervised:"none",
+      nightRestrict:"none", restMonths:"0", passRestrict:"none", trigger:"all",
+      incentType:"none", incentLevel:0, msgLevel:2, support:"none"
+    },
+    baselines:{ overallRR: 1.55, nightRR: 1.80, passRR: 1.40 },
+    constraints:{
+      legal: { training:70, restrictions:55, incentives:80, messaging:95 },
+      admin: { training:75, restrictions:60, incentives:70, messaging:85 },
+      equity:{ training:55, restrictions:60, incentives:80, messaging:80 }
+    }
+  },
+  OH: {
+    name:"Ohio",
+    dataMaturity:"strong",
+    current:{
+      onlineTraining:"off", trainAge:"19", refresher:"none", supervised:"none",
+      nightRestrict:"none", restMonths:"0", passRestrict:"none", trigger:"all",
+      incentType:"none", incentLevel:0, msgLevel:2, support:"none"
+    },
+    baselines:{ overallRR: 1.70, nightRR: 1.55, passRR: 1.95 },
+    constraints:{
+      legal: { training:65, restrictions:50, incentives:75, messaging:90 },
+      admin: { training:65, restrictions:55, incentives:65, messaging:80 },
+      equity:{ training:55, restrictions:55, incentives:75, messaging:75 }
+    }
+  },
+  TX: {
+    name:"Texas",
+    dataMaturity:"partial",
+    current:{
+      onlineTraining:"off", trainAge:"19", refresher:"none", supervised:"10",
+      nightRestrict:"none", restMonths:"0", passRestrict:"none", trigger:"all",
+      incentType:"none", incentLevel:0, msgLevel:2, support:"none"
+    },
+    baselines:{ overallRR: 1.35, nightRR: 1.40, passRR: 1.35 },
+    constraints:{
+      legal: { training:60, restrictions:45, incentives:70, messaging:90 },
+      admin: { training:60, restrictions:50, incentives:60, messaging:80 },
+      equity:{ training:50, restrictions:55, incentives:75, messaging:75 }
+    }
+  },
+  FL: {
+    name:"Florida",
+    dataMaturity:"partial",
+    current:{
+      onlineTraining:"vol", trainAge:"19", refresher:"none", supervised:"none",
+      nightRestrict:"none", restMonths:"0", passRestrict:"none", trigger:"all",
+      incentType:"none", incentLevel:0, msgLevel:2, support:"none"
+    },
+    baselines:{ overallRR: 1.15, nightRR: 1.10, passRR: 1.20 },
+    constraints:{
+      legal: { training:60, restrictions:50, incentives:75, messaging:90 },
+      admin: { training:55, restrictions:55, incentives:60, messaging:80 },
+      equity:{ training:50, restrictions:60, incentives:70, messaging:80 }
+    }
+  }
+};
+
+const ALL_STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC"];
+const TILE_LAYOUT = {
+  WA:[1,1], OR:[2,1], CA:[3,1],
+  ID:[2,2], NV:[3,2], AZ:[4,2], UT:[3,3], MT:[1,3], WY:[2,3], CO:[3,4], NM:[4,4],
+  ND:[1,5], SD:[2,5], NE:[3,5], KS:[4,5], OK:[5,5], TX:[6,5],
+  MN:[1,6], IA:[2,6], MO:[3,6], AR:[4,6], LA:[5,6],
+  WI:[1,7], IL:[2,7], TN:[4,7], MS:[5,7], AL:[6,7],
+  MI:[1,8], IN:[2,8], KY:[3,8], GA:[6,8], FL:[7,8], SC:[5,9], NC:[4,9], VA:[3,10], WV:[3,9],
+  OH:[2,9], PA:[2,10], NY:[1,10], NJ:[2,11], CT:[1,11], MA:[1,12], RI:[2,12], VT:[1,9], NH:[1,11],
+  ME:[0,12], MD:[3,11], DE:[3,12], DC:[4,11],
+  AK:[7,1], HI:[8,2]
+};
+
+let selectedState = "CA";
+let recommendedLevers = null;          // fixed for Row 2
+let recommendedAnalysis = null;        // fixed for Row 2
+let scenarioAnalysis = null;           // for Row 3
+
+/* ---------------------- UTILS ---------------------- */
+function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+function fmtRR(x){ return `${x.toFixed(2)}×`; }
+function maturityScore(m){ return m==="strong" ? 90 : (m==="partial" ? 65 : 35); }
+function labelMaturity(m){
+  if(m==="strong") return {cls:"pill good", txt:"Data: Strong"};
+  if(m==="partial") return {cls:"pill warn", txt:"Data: Partial"};
+  return {cls:"pill bad", txt:"Data: Limited"};
+}
+function scoreLabel(s){
+  if(s>=75) return {txt:"High", cls:"pill good"};
+  if(s>=55) return {txt:"Moderate", cls:"pill warn"};
+  return {txt:"Low", cls:"pill bad"};
+}
+function fmtPctSigned(reductionPct){
+  // reductionPct > 0 means lower risk
+  if(Math.abs(reductionPct) < 0.5) return "≈ 0%";
+  if(reductionPct > 0) return `−${reductionPct.toFixed(1)}%`;
+  return `+${Math.abs(reductionPct).toFixed(1)}%`;
+}
+function deltaRR(base, scen){
+  const diff = scen - base;
+  const pctCh = (diff/base)*100;
+  if(Math.abs(pctCh) < 0.5){
+    return {cls:"flat", arrow:"→", text:`${fmtRR(base)} → ${fmtRR(scen)} (≈ no change)`};
+  }
+  if(diff < 0){
+    return {cls:"down", arrow:"↓", text:`${fmtRR(base)} → ${fmtRR(scen)} (${Math.abs(pctCh).toFixed(1)}% lower)`};
+  }
+  return {cls:"up", arrow:"↑", text:`${fmtRR(base)} → ${fmtRR(scen)} (${pctCh.toFixed(1)}% higher)`};
+}
+function expectedReductionPct(baseRR, scenRR){
+  return (baseRR - scenRR)/baseRR * 100;
+}
+
+/* ---------------------- STATE DEFAULTS ---------------------- */
+function ensureState(abbr){
+  if(STATE_DATA[abbr]) return;
+  STATE_DATA[abbr] = {
+    name: abbr,
+    dataMaturity:"limited",
+    current:{
+      onlineTraining:"off", trainAge:"19", refresher:"none", supervised:"none",
+      nightRestrict:"none", restMonths:"0", passRestrict:"none", trigger:"all",
+      incentType:"none", incentLevel:0, msgLevel:2, support:"none"
+    },
+    baselines:{ overallRR:1.30, nightRR:1.30, passRR:1.30 },
+    constraints:{
+      legal: { training:55, restrictions:40, incentives:65, messaging:85 },
+      admin: { training:50, restrictions:45, incentives:55, messaging:75 },
+      equity:{ training:50, restrictions:55, incentives:70, messaging:75 }
+    }
+  };
+}
+
+/* ---------------------- MAP + DROPDOWN ---------------------- */
+function buildTileMap(){
+  const map = document.getElementById("tileMap");
+  map.innerHTML = "";
+  ALL_STATES.forEach(abbr=>{
+    const div = document.createElement("div");
+    div.className = "st";
+    div.textContent = abbr;
+    const pos = TILE_LAYOUT[abbr];
+    if(pos){
+      const [r,c] = pos;
+      div.style.gridRow = (r+1);
+      div.style.gridColumn = (c+1);
+    }
+    div.onclick = ()=>selectState(abbr);
+    div.id = "tile_"+abbr;
+    map.appendChild(div);
+  });
+  paintSelected();
+}
+
+function paintSelected(){
+  ALL_STATES.forEach(s=>{
+    const el = document.getElementById("tile_"+s);
+    if(!el) return;
+    el.classList.toggle("sel", s===selectedState);
+  });
+}
+
+function buildDropdown(){
+  const dd = document.getElementById("stateDropdown");
+  dd.innerHTML = "";
+  ALL_STATES.forEach(abbr=>{
+    const opt = document.createElement("option");
+    opt.value = abbr;
+    opt.textContent = abbr;
+    dd.appendChild(opt);
+  });
+  dd.value = selectedState;
+  dd.onchange = ()=>selectState(dd.value);
+}
+
+/* ---------------------- RECOMMENDATION ENGINE ---------------------- */
+function recommendBundle(st){
+  const c = st.current;
+  const b = st.baselines;
+
+  const highOverall = b.overallRR >= 1.45;
+  const highNight = b.nightRR >= 1.45;
+  const highPass = b.passRR >= 1.45;
+
+  const trainingAlreadyStrong = (c.onlineTraining==="mand" || c.supervised!=="none" || c.refresher!=="none");
+  const incentivesAlready = (c.incentType!=="none" && c.incentLevel>0);
+  const nightAlready = !(c.nightRestrict==="none" || c.restMonths==="0");
+  const passAlready = (c.passRestrict!=="none");
+
+  let bundle = [];
+  let why = [];
+
+  if(highNight && !nightAlready){
+    bundle.push("Add a short-duration nighttime restriction (e.g., 11 PM–5 AM for 3 months), preferably risk-targeted.");
+    why.push("Nighttime risk appears elevated; short restrictions reduce exposure during higher-risk hours.");
+  }
+  if(highPass && !passAlready){
+    bundle.push("Add a temporary passenger restriction (e.g., max 1 peer passenger for 3–6 months), preferably risk-targeted.");
+    why.push("Passenger-related risk appears elevated; limiting peer passengers reduces high-risk conditions.");
+  }
+  if(highOverall && !trainingAlreadyStrong){
+    bundle.push("Add structured training (mandatory online module up to age 20) with a refresher at 1–3 months.");
+    why.push("Overall risk suggests readiness gaps; training + early refresher targets first-year risk mechanisms.");
+  }
+  if((highOverall || highNight || highPass) && !incentivesAlready){
+    bundle.push("Pair the package with incentives (insurance discount or fee reduction) to increase uptake and reduce access barriers.");
+    why.push("Incentives improve participation and help mitigate cost/time barriers.");
+  }
+  if(c.msgLevel < 3 || c.support==="none"){
+    bundle.push("Increase targeted messaging (campaign intensity ≥3) and add light support tools (guides + reminders).");
+    why.push("Messaging/support improves awareness and compliance with relatively low operational burden.");
+  }
+
+  if(bundle.length===0){
+    bundle.push("Current measures appear to cover major levers. Focus on monitoring, evaluation design, and targeted refinements.");
+    why.push("Levers are already present; marginal gains may come from targeting, delivery quality, and compliance monitoring.");
+  }
+
+  // Priority badge based on baseline risk
+  let badgeText = "Moderate priority";
+  let badgeClass = "pill warn";
+  if(b.overallRR >= 1.6 || b.nightRR >= 1.8 || b.passRR >= 1.8){
+    badgeText = "High priority";
+    badgeClass = "pill bad";
+  } else if(b.overallRR < 1.25 && b.nightRR < 1.25 && b.passRR < 1.25){
+    badgeText = "Lower priority";
+    badgeClass = "pill good";
+  }
+
+  return {bundle, why, badgeText, badgeClass};
+}
+
+function buildRecommendedLevers(st){
+  // Start from current, apply recommended changes while avoiding duplication
+  const c = st.current;
+  const b = st.baselines;
+
+  const r = JSON.parse(JSON.stringify(c)); // deep copy
+  const changes = [];
+  const why = [];
+
+  const trainingAlreadyStrong = (c.onlineTraining==="mand" || c.supervised!=="none" || c.refresher!=="none");
+  const incentivesAlready = (c.incentType!=="none" && c.incentLevel>0);
+  const nightAlready = !(c.nightRestrict==="none" || c.restMonths==="0");
+  const passAlready = (c.passRestrict!=="none");
+
+  if(b.overallRR >= 1.45 && !trainingAlreadyStrong){
+    r.onlineTraining = "mand";
+    r.trainAge = "20";
+    if(r.refresher === "none") r.refresher = "m3";
+    changes.push("Mandatory online training up to age 20 + refresher at 3 months");
+    why.push("Targets readiness/early learning during the first-year risk window.");
+  }
+
+  if(b.nightRR >= 1.45 && !nightAlready){
+    r.nightRestrict = "23_5";
+    r.restMonths = String(Math.max(parseInt(r.restMonths,10), 3));
+    r.trigger = "risk";
+    changes.push("Night restriction (11 PM–5 AM) for 3 months (risk-targeted)");
+    why.push("Reduces exposure during higher-risk nighttime conditions.");
+  }
+
+  if(b.passRR >= 1.45 && !passAlready){
+    r.passRestrict = "1peer";
+    r.restMonths = String(Math.max(parseInt(r.restMonths,10), 3));
+    r.trigger = "risk";
+    changes.push("Passenger restriction (max 1 peer passenger) for 3 months (risk-targeted)");
+    why.push("Reduces peer-passenger exposure associated with elevated risk.");
+  }
+
+  if((b.overallRR >= 1.45 || b.nightRR >= 1.45 || b.passRR >= 1.45) && !incentivesAlready){
+    r.incentType = "ins";
+    r.incentLevel = 2;
+    changes.push("Insurance incentive (level 2/5)");
+    why.push("Improves uptake/compliance and reduces access barriers.");
+  }
+
+  if(c.msgLevel < 3){
+    r.msgLevel = 3;
+    changes.push("Messaging intensity increased to 3/5");
+    why.push("Supports compliance and awareness with low operational burden.");
+  }
+  if(c.support === "none"){
+    r.support = "light";
+    changes.push("Light support tools enabled");
+    why.push("Adds reminders/guides that reinforce safer behavior.");
+  }
+
+  if(changes.length === 0){
+    changes.push("No additional levers applied (baseline-focused refinement)");
+    why.push("Current status already includes major levers; focus on monitoring and targeted refinements.");
+  }
+
+  return {levers:r, changes, why};
+}
+
+/* ---------------------- IMPACT MODEL (can decrease or increase) ---------------------- */
+function computeScenarioRRs(st, levers){
+  const base = st.baselines;
+  let overall = base.overallRR;
+  let night = base.nightRR;
+  let pass = base.passRR;
+
+  const data = maturityScore(st.dataMaturity)/100;
+
+  // Training intensity
+  let trainScore = 0;
+  if(levers.onlineTraining==="vol") trainScore += 0.30;
+  if(levers.onlineTraining==="mand") trainScore += 0.55;
+
+  const ageCap = parseInt(levers.trainAge,10);
+  trainScore += clamp((ageCap-18)/3, 0, 1) * 0.10;
+
+  if(levers.refresher==="m1") trainScore += 0.15;
+  if(levers.refresher==="m3") trainScore += 0.12;
+  if(levers.refresher==="m6") trainScore += 0.08;
+
+  if(levers.supervised==="10") trainScore += 0.10;
+  if(levers.supervised==="20") trainScore += 0.16;
+  if(levers.supervised==="30") trainScore += 0.20;
+
+  trainScore = clamp(trainScore, 0, 0.9);
+
+  // Restrictions intensity
+  const months = parseInt(levers.restMonths,10);
+  let restScore = 0;
+  if(months>0 && (levers.nightRestrict!=="none" || levers.passRestrict!=="none")){
+    restScore += clamp(months/12, 0, 1) * 0.20;
+    if(levers.nightRestrict==="23_5") restScore += 0.25;
+    if(levers.nightRestrict==="22_5") restScore += 0.32;
+    if(levers.nightRestrict==="21_5") restScore += 0.38;
+
+    if(levers.passRestrict==="1peer") restScore += 0.22;
+    if(levers.passRestrict==="0peer") restScore += 0.34;
+
+    if(levers.trigger==="risk") restScore *= 1.08;
+    if(levers.trigger==="prob") restScore *= 0.98;
+  }
+  restScore = clamp(restScore, 0, 1.05);
+
+  // Incentives + messaging/support reduce unintended effects and increase uptake
+  let supportScore = 0;
+  if(levers.incentType!=="none" && levers.incentLevel>0){
+    supportScore += clamp(levers.incentLevel/5, 0, 1) * 0.18;
+  }
+  supportScore += clamp((levers.msgLevel-1)/4, 0, 1) * 0.12;
+  if(levers.support==="light") supportScore += 0.05;
+  if(levers.support==="strong") supportScore += 0.10;
+  supportScore = clamp(supportScore, 0, 0.45);
+
+  const trainEff = trainScore * (0.65 + 0.35*data) * (1 + 0.35*supportScore);
+  const restEff  = restScore  * (0.55 + 0.45*data) * (1 + 0.30*supportScore);
+
+  // Reductions
+  overall *= (1 - 0.10*trainEff - 0.04*restEff);
+  night   *= (1 - 0.06*trainEff - 0.22*restEff);
+  pass    *= (1 - 0.06*trainEff - 0.20*restEff);
+
+  // Potential increase: broad restrictions with low training/support + universal trigger
+  const broadRest = (months>=6 && levers.trigger==="all" && restScore>0.35);
+  const lowPrep = (trainScore < 0.20 && supportScore < 0.10);
+  if(broadRest && lowPrep){
+    overall *= 1.03;
+  }
+
+  // Uptake penalty: voluntary training without incentives
+  if(levers.onlineTraining==="vol" && (levers.incentType==="none" || levers.incentLevel===0)){
+    overall *= 1.01;
+  }
+
+  overall = clamp(overall, 0.85, 3.0);
+  night = clamp(night, 0.85, 3.0);
+  pass = clamp(pass, 0.85, 3.0);
+
+  return {overall, night, pass};
+}
+
+/* ---------------------- FEASIBILITY MODEL ---------------------- */
+function computeFeasibility(st, levers){
+  const c = st.constraints;
+  const dataScore = maturityScore(st.dataMaturity);
+
+  const months = parseInt(levers.restMonths,10);
+  const hasTraining = (levers.onlineTraining!=="off" || levers.refresher!=="none" || levers.supervised!=="none");
+  const hasRest = (months>0 && (levers.nightRestrict!=="none" || levers.passRestrict!=="none"));
+  const hasInc = (levers.incentType!=="none" && levers.incentLevel>0);
+  const hasMsg = (levers.msgLevel>=3 || levers.support!=="none");
+
+  let trainDemand=0;
+  if(levers.onlineTraining==="vol") trainDemand += 0.25;
+  if(levers.onlineTraining==="mand") trainDemand += 0.55;
+  if(levers.refresher!=="none") trainDemand += 0.20;
+  if(levers.supervised!=="none") trainDemand += 0.25;
+  trainDemand = clamp(trainDemand,0,1);
+
+  let restDemand=0;
+  if(hasRest){
+    restDemand += clamp(months/12,0,1)*0.55;
+    if(levers.nightRestrict!=="none") restDemand += 0.25;
+    if(levers.passRestrict!=="none") restDemand += 0.25;
+    if(levers.trigger==="prob") restDemand += 0.10;
+  }
+  restDemand = clamp(restDemand,0,1);
+
+  let incDemand = hasInc ? clamp(levers.incentLevel/5,0,1) : 0;
+  let msgDemand = clamp((levers.msgLevel-1)/4,0,1);
+  if(levers.support==="strong") msgDemand = clamp(msgDemand+0.15,0,1);
+
+  let legal=92, admin=92, equity=86;
+
+  if(hasTraining){
+    legal -= trainDemand * (100 - c.legal.training) * 0.9;
+    admin -= trainDemand * (100 - c.admin.training) * 1.0;
+    equity -= trainDemand * (100 - c.equity.training) * 1.1;
+  }
+  if(hasRest){
+    legal -= restDemand * (100 - c.legal.restrictions) * 1.0;
+    admin -= restDemand * (100 - c.admin.restrictions) * 1.1;
+    equity -= restDemand * (100 - c.equity.restrictions) * 1.0;
+    if(levers.trigger==="risk") equity += 6;
+    if(levers.trigger==="prob") equity += 8;
+  }
+  if(hasInc){
+    legal -= incDemand * (100 - c.legal.incentives) * 0.6;
+    admin -= incDemand * (100 - c.admin.incentives) * 0.7;
+    equity += incDemand * 8;
+  }
+  if(hasMsg){
+    legal -= msgDemand * (100 - c.legal.messaging) * 0.3;
+    admin -= msgDemand * (100 - c.admin.messaging) * 0.4;
+    equity += msgDemand * 6;
+  }
+
+  legal = clamp(Math.round(legal), 10, 95);
+  admin = clamp(Math.round(admin), 10, 95);
+  equity = clamp(Math.round(equity), 10, 95);
+
+  const complexity = (trainDemand + restDemand + incDemand + msgDemand)/4;
+  let dataF = dataScore - 20*complexity;
+  dataF = clamp(Math.round(dataF), 15, 95);
+
+  const avg = Math.round((legal+admin+equity+dataF)/4);
+  return {legal, admin, equity, dataF, avg};
+}
+
+function whyLegal(l){
+  const months = parseInt(l.restMonths,10);
+  const mand = (l.onlineTraining==="mand");
+  const broadRest = (months>=6 && l.trigger==="all");
+  if(mand && broadRest) return "Mandatory elements plus broad restrictions increase legal complexity.";
+  if(mand) return "Mandatory requirement may need formal rule/statutory pathway.";
+  if(broadRest) return "Broad restrictions may face legal/political constraints; targeting reduces risk.";
+  return "Primarily programmatic levers; lower likelihood of legal barriers.";
+}
+function whyAdmin(l){
+  const months = parseInt(l.restMonths,10);
+  const hasRest = (months>0 && (l.nightRestrict!=="none" || l.passRestrict!=="none"));
+  const hasInc = (l.incentType!=="none" && l.incentLevel>0);
+  if(hasRest && l.trigger==="prob") return "Probation triggers require workflow integration with citation/records systems.";
+  if(hasRest) return "Restrictions require clear communication and compliance handling; targeting reduces burden.";
+  if(hasInc) return "Partner coordination needed (insurance/fees), but can be streamlined with standard workflows.";
+  return "Mostly operational setup (module + outreach).";
+}
+function whyEquity(l){
+  const hasInc = (l.incentType!=="none" && l.incentLevel>0);
+  const months = parseInt(l.restMonths,10);
+  const hasRest = (months>0 && (l.nightRestrict!=="none" || l.passRestrict!=="none"));
+  const mandatory = (l.onlineTraining==="mand" || l.supervised!=="none");
+  if(mandatory && !hasInc) return "Mandatory elements can create access burdens unless low-cost options/supports are provided.";
+  if(hasRest && l.trigger==="all") return "Universal restrictions can burden work/school schedules; targeting reduces burden.";
+  if(hasInc) return "Incentives and flexible delivery improve access and reduce cost barriers.";
+  return "Neutral; keep delivery formats accessible statewide.";
+}
+function whyData(st){
+  if(st.dataMaturity==="strong") return "Linkage enables time-since-licensure tracking and robust subgroup analyses.";
+  if(st.dataMaturity==="partial") return "Evaluation feasible with pre/post designs plus uptake metrics; linkage limits precision.";
+  return "Evaluation may rely on aggregated indicators and uptake/acceptability measures; pilots strengthen evidence.";
+}
+
+/* ---------------------- RENDER: ROW 1 + ROW 2 ---------------------- */
+function renderHeader(){
+  const st = STATE_DATA[selectedState];
+  document.getElementById("selStateName").textContent = st.name;
+  document.getElementById("selStateCode").textContent = selectedState;
+
+  const dp = labelMaturity(st.dataMaturity);
+  const pill = document.getElementById("dataPill");
+  pill.className = dp.cls;
+  pill.textContent = dp.txt;
+
+  document.getElementById("stateDropdown").value = selectedState;
+}
+
+function renderCurrentStatus(){
+  const st = STATE_DATA[selectedState];
+  const c = st.current;
+
+  const tags = [];
+  tags.push(`<span class="tag">Online training: ${c.onlineTraining.toUpperCase()}</span>`);
+  tags.push(`<span class="tag">Age cap: ${c.trainAge}</span>`);
+  tags.push(`<span class="tag">Refresher: ${c.refresher.toUpperCase()}</span>`);
+  tags.push(`<span class="tag">Supervised (18+): ${c.supervised==="none" ? "None" : c.supervised+" hrs"}</span>`);
+  tags.push(`<span class="tag">Night: ${c.nightRestrict==="none" ? "None" : c.nightRestrict.replace("_","–")}</span>`);
+  tags.push(`<span class="tag">Passengers: ${c.passRestrict.toUpperCase()}</span>`);
+  tags.push(`<span class="tag">Duration: ${c.restMonths} mo</span>`);
+  tags.push(`<span class="tag">Trigger: ${c.trigger.toUpperCase()}</span>`);
+  tags.push(`<span class="tag">Incentives: ${c.incentType.toUpperCase()} (L${c.incentLevel})</span>`);
+  tags.push(`<span class="tag">Messaging: L${c.msgLevel}</span>`);
+  tags.push(`<span class="tag">Support: ${c.support.toUpperCase()}</span>`);
+
+  document.getElementById("currentStatusBox").innerHTML = `
+    <div class="kv"><div class="k">Baseline overall risk ratio</div><div class="v">${fmtRR(st.baselines.overallRR)}</div></div>
+    <div class="kv"><div class="k">Baseline nighttime risk ratio</div><div class="v">${fmtRR(st.baselines.nightRR)}</div></div>
+    <div class="kv"><div class="k">Baseline passenger risk ratio</div><div class="v">${fmtRR(st.baselines.passRR)}</div></div>
+    <div class="tiny" style="margin-top:10px;">Current policy status:</div>
+    <div style="margin-top:8px;">${tags.join(" ")}</div>
+  `;
+}
+
+function renderRecommendationLane(){
+  const st = STATE_DATA[selectedState];
+
+  // Text recommendation (Row 2, Col 1)
+  const rec = recommendBundle(st);
+  const recItems = rec.bundle.map(x=>`<li>${x}</li>`).join("");
+  const recWhy = rec.why.map(x=>`<li>${x}</li>`).join("");
+
+  document.getElementById("recommendBox").innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <div style="font-weight:1000;">Bundle</div>
+      <span class="${rec.badgeClass}">${rec.badgeText}</span>
+    </div>
+    <div style="margin-top:10px;">
+      <div style="font-weight:1000;">Recommended actions</div>
+      <ul>${recItems}</ul>
+    </div>
+    <div style="margin-top:10px;">
+      <div style="font-weight:1000;">Rationale</div>
+      <ul>${recWhy}</ul>
+    </div>
+  `;
+
+  // Build fixed recommended levers + fixed analysis (Row 2, Col 2)
+  const built = buildRecommendedLevers(st);
+  recommendedLevers = built.levers;
+
+  const scenRR = computeScenarioRRs(st, recommendedLevers);
+  const feas = computeFeasibility(st, recommendedLevers);
+
+  recommendedAnalysis = {
+    scenarioRR: scenRR,
+    reductions:{
+      overall: expectedReductionPct(st.baselines.overallRR, scenRR.overall),
+      night: expectedReductionPct(st.baselines.nightRR, scenRR.night),
+      pass: expectedReductionPct(st.baselines.passRR, scenRR.pass)
+    },
+    feas,
+    changes: built.changes,
+    why: built.why
+  };
+
+  renderResultsBlock("recResults", st, recommendedAnalysis, "recommended");
+  document.getElementById("recHint").style.display = "none";
+  document.getElementById("recResults").classList.remove("panelHidden");
+}
+
+/* ---------------------- RENDER: RESULTS BLOCK (shared format) ---------------------- */
+function renderResultsBlock(containerId, st, analysis, modeLabel){
+  const base = st.baselines;
+  const scen = analysis.scenarioRR;
+
+  const dO = deltaRR(base.overallRR, scen.overall);
+  const dN = deltaRR(base.nightRR, scen.night);
+  const dP = deltaRR(base.passRR, scen.pass);
+
+  const feas = analysis.feas;
+  const feasLab = scoreLabel(feas.avg);
+
+  const summaryLine = (analysis.reductions.overall > 0 || analysis.reductions.night > 0 || analysis.reductions.pass > 0)
+    ? "Expected risk reductions (green) reflect the direction of change under the selected package."
+    : "Limited expected reduction; consider pairing restrictions with training and support to reduce unintended effects.";
+
+  const cautionLine = (analysis.reductions.overall < -1 || analysis.reductions.night < -1 || analysis.reductions.pass < -1)
+    ? "Some domains show potential increases (red). Consider adjusting duration/targeting and strengthening training/support."
+    : "No adverse domain signals detected under this package.";
+
+  const container = document.getElementById(containerId);
+  container.innerHTML = `
+    <div class="control">
+
+      <div class="metricsGrid">
+        <div class="metricCard">
+          <div class="metricTitle">Overall risk (Post-GDL vs GDL)</div>
+          <div class="metricValue"><span class="delta ${dO.cls}">${dO.arrow} ${dO.text}</span></div>
+          <div class="metricSub">Expected change: ${fmtPctSigned(analysis.reductions.overall)}</div>
+        </div>
+
+        <div class="metricCard">
+          <div class="metricTitle">Nighttime risk</div>
+          <div class="metricValue"><span class="delta ${dN.cls}">${dN.arrow} ${dN.text}</span></div>
+          <div class="metricSub">Expected change: ${fmtPctSigned(analysis.reductions.night)}</div>
+        </div>
+
+        <div class="metricCard">
+          <div class="metricTitle">Passenger-related risk</div>
+          <div class="metricValue"><span class="delta ${dP.cls}">${dP.arrow} ${dP.text}</span></div>
+          <div class="metricSub">Expected change: ${fmtPctSigned(analysis.reductions.pass)}</div>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:10px;">
+        <strong>Interpretation:</strong> ${summaryLine}<br>
+        <strong>Note:</strong> ${cautionLine}
+      </div>
+    </div>
+
+    <div class="control" style="margin-top:10px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="font-weight:1000;">Feasibility</div>
+        <span class="${feasLab.cls}">Overall: ${feasLab.txt} (${feas.avg}/100)</span>
+      </div>
+
+      <div class="feasGrid" style="margin-top:10px;">
+        ${feasCard("Legal feasibility", feas.legal, whyLegal(modeLabel==="recommended"?recommendedLevers:readScenario()))}
+        ${feasCard("Administrative feasibility", feas.admin, whyAdmin(modeLabel==="recommended"?recommendedLevers:readScenario()))}
+        ${feasCard("Equity / access", feas.equity, whyEquity(modeLabel==="recommended"?recommendedLevers:readScenario()))}
+        ${feasCard("Data / evaluation feasibility", feas.dataF, whyData(st))}
+      </div>
+    </div>
+  `;
+}
+
+function feasCard(title, score, why){
+  const lab = scoreLabel(score);
+  return `
+    <div class="metricCard">
+      <div class="metricTitle">${title}</div>
+      <div class="metricValue"><span class="${lab.cls}">${lab.txt}</span> <span class="tiny">(${score}/100)</span></div>
+      <div class="bar"><div style="width:${score}%;"></div></div>
+      <div class="metricSub">${why}</div>
+    </div>
+  `;
+}
+
+/* ---------------------- ROW 3: SCENARIO ---------------------- */
+function readScenario(){
+  return {
+    onlineTraining: document.getElementById("s_onlineTraining").value,
+    trainAge: document.getElementById("s_trainAge").value,
+    refresher: document.getElementById("s_refresher").value,
+    supervised: document.getElementById("s_supervised").value,
+
+    nightRestrict: document.getElementById("s_nightRestrict").value,
+    restMonths: document.getElementById("s_restMonths").value,
+    passRestrict: document.getElementById("s_passRestrict").value,
+    trigger: document.getElementById("s_trigger").value,
+
+    incentType: document.getElementById("s_incentType").value,
+    incentLevel: parseFloat(document.getElementById("s_incentLevel").value),
+
+    msgLevel: parseFloat(document.getElementById("s_msgLevel").value),
+    support: document.getElementById("s_support").value
+  };
+}
+
+function setScenarioFromLevers(l){
+  setVal("s_onlineTraining", l.onlineTraining);
+  setVal("s_trainAge", l.trainAge);
+  setVal("s_refresher", l.refresher);
+  setVal("s_supervised", l.supervised);
+
+  setVal("s_nightRestrict", l.nightRestrict);
+  setVal("s_restMonths", l.restMonths);
+  setVal("s_passRestrict", l.passRestrict);
+  setVal("s_trigger", l.trigger);
+
+  setVal("s_incentType", l.incentType);
+  setVal("s_incentLevel", l.incentLevel);
+  setVal("s_incentLevelN", l.incentLevel);
+
+  setVal("s_msgLevel", l.msgLevel);
+  setVal("s_msgLevelN", l.msgLevel);
+
+  setVal("s_support", l.support);
+
+  updateScenarioPills();
+  hideScenarioResults();
+}
+
+function resetScenarioToCurrent(){
+  const st = STATE_DATA[selectedState];
+  setScenarioFromLevers(st.current);
+}
+
+function applyRecommendedToScenario(){
+  if(!recommendedLevers) return;
+  setScenarioFromLevers(recommendedLevers);
+}
+
+function runScenario(){
+  const st = STATE_DATA[selectedState];
+  const levers = readScenario();
+
+  const scenRR = computeScenarioRRs(st, levers);
+  const feas = computeFeasibility(st, levers);
+
+  scenarioAnalysis = {
+    scenarioRR: scenRR,
+    reductions:{
+      overall: expectedReductionPct(st.baselines.overallRR, scenRR.overall),
+      night: expectedReductionPct(st.baselines.nightRR, scenRR.night),
+      pass: expectedReductionPct(st.baselines.passRR, scenRR.pass)
+    },
+    feas
+  };
+
+  renderResultsBlock("scnResults", st, scenarioAnalysis, "scenario");
+  document.getElementById("scnHint").style.display = "none";
+  document.getElementById("scnResults").classList.remove("panelHidden");
+}
+
+function hideScenarioResults(){
+  document.getElementById("scnHint").style.display = "block";
+  document.getElementById("scnResults").classList.add("panelHidden");
+}
+
+/* ---------------------- SCENARIO PILLS + SYNC ---------------------- */
+function updateScenarioPills(){
+  const l = readScenario();
+  const months = parseInt(l.restMonths,10);
+
+  const trainOn = (l.onlineTraining!=="off" || l.refresher!=="none" || l.supervised!=="none");
+  const restOn = (months>0 && (l.nightRestrict!=="none" || l.passRestrict!=="none"));
+  const incOn = (l.incentType!=="none" && l.incentLevel>0);
+  const msgOn = (l.msgLevel>=3 || l.support!=="none");
+
+  setPill("pillTrain", trainOn);
+  setPill("pillRest", restOn, true);
+  setPill("pillInc", incOn);
+  setPill("pillMsg", msgOn);
+
+  // keep number + range in sync
+  document.getElementById("s_incentLevelN").value = document.getElementById("s_incentLevel").value;
+  document.getElementById("s_msgLevelN").value = document.getElementById("s_msgLevel").value;
+}
+
+function setPill(id, on, warn=false){
+  const el = document.getElementById(id);
+  el.textContent = on ? "ON" : "OFF";
+  el.className = on ? (warn ? "pill warn" : "pill good") : "pill";
+}
+
+function attachScenarioEvents(){
+  // Range/number pairs
+  const il = document.getElementById("s_incentLevel");
+  const iln = document.getElementById("s_incentLevelN");
+  il.addEventListener("input", ()=>{ iln.value=il.value; updateScenarioPills(); hideScenarioResults(); });
+  iln.addEventListener("input", ()=>{ il.value=iln.value; updateScenarioPills(); hideScenarioResults(); });
+
+  const ml = document.getElementById("s_msgLevel");
+  const mln = document.getElementById("s_msgLevelN");
+  ml.addEventListener("input", ()=>{ mln.value=ml.value; updateScenarioPills(); hideScenarioResults(); });
+  mln.addEventListener("input", ()=>{ ml.value=mln.value; updateScenarioPills(); hideScenarioResults(); });
+
+  // Any change hides scenario results until rerun
+  const ids = [
+    "s_onlineTraining","s_trainAge","s_refresher","s_supervised",
+    "s_nightRestrict","s_restMonths","s_passRestrict","s_trigger",
+    "s_incentType","s_support"
+  ];
+  ids.forEach(id=>{
+    document.getElementById(id).addEventListener("change", ()=>{ updateScenarioPills(); hideScenarioResults(); });
+  });
+}
+
+/* ---------------------- GLOBAL STATE SELECTION ---------------------- */
+function selectState(abbr){
+  ensureState(abbr);
+  selectedState = abbr;
+
+  paintSelected();
+  renderHeader();
+  renderCurrentStatus();
+
+  // Recompute and lock Row 2 recommendation + results
+  renderRecommendationLane();
+
+  // Reset Row 3 scenario to current
+  resetScenarioToCurrent();
+
+  // Clear scenario results
+  hideScenarioResults();
+}
+
+function setVal(id, v){
+  const el = document.getElementById(id);
+  if(el) el.value = v;
+}
+
+/* ---------------------- INIT ---------------------- */
+function init(){
+  // Ensure all states exist for dropdown
+  ALL_STATES.forEach(ensureState);
+
+  buildTileMap();
+  buildDropdown();
+  attachScenarioEvents();
+
+  // initial load
+  selectState(selectedState);
+}
+init();
+</script>
+</body>
+</html>
